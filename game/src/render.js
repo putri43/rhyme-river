@@ -402,7 +402,13 @@ function drawPopups(ctx, state) {
   for (const p of state.popups) {
     const rise = (1 - p.life / 1.1) * 46;
     ctx.globalAlpha = Math.min(1, p.life / 0.4);
-    outlineText(ctx, p.text, p.x, p.y - rise, p.size, p.color, 'rgba(16,32,39,0.9)');
+    // Popups are centered on their anchor, and anchors sit at the right
+    // bank (up to x=1255) — a long line would run off the canvas. Clamp
+    // the center so the whole line stays on screen.
+    ctx.font = 'bold ' + p.size + 'px ' + FONT;
+    const w = ctx.measureText(p.text).width;
+    const cx = Math.max(w / 2 + 10, Math.min(VIEW.w - w / 2 - 10, p.x));
+    outlineText(ctx, p.text, cx, p.y - rise, p.size, p.color, 'rgba(16,32,39,0.9)');
     ctx.globalAlpha = 1;
   }
 }

@@ -2,7 +2,7 @@
 // Phases: title → howto → playing ⇄ roundEnd → victory | gameover.
 // Everything here is plain data and arithmetic (no DOM, no canvas), so the
 // self-test can play whole rounds in Node through these exact functions.
-import { LANES, TUNING } from './config.js';
+import { LANES, STRIKE_ZONE, TUNING } from './config.js';
 import { ROUNDS, RHYMES_PER_ROUND } from './words.js';
 import { createRng, range, shuffle } from './random.js';
 import {
@@ -10,7 +10,7 @@ import {
   spawnInterval, spawnShark, spawnSpeed, updateFish,
 } from './river.js';
 import { createHeron, fishInReach, heronY, moveHeronToward, startStrike, updateStrike } from './heron.js';
-import { nextChain, pointsFor, roundBonus } from './scoring.js';
+import { nextChain, pointsFor, roundBonus, formatScore } from './scoring.js';
 
 export function roundTimeMax(roundIndex) {
   return Math.max(TUNING.roundTimeMin, TUNING.roundTimeBase - roundIndex * 3);
@@ -147,12 +147,27 @@ function timeoutRound(state) {
   startRound(state, state.roundIndex);
 }
 
-// Strike the nearest fish in the heron's lane inside the strike zone.
-// Returns what was hit: 'rhyme' | 'golden' | 'decoy' | 'shark' | 'miss' | 'none'.
-export function strike(state) {
+// Strike the nearest fish in the heron's lane inside the strike zone —
+// or, when targetFish is given (a tap on that fish), that fish itself.
+// A tap must never resolve to a different fish that happens to swim
+// further along the same lane. Returns what was hit:
+// 'rhyme' | 'golden' | 'decoy' | 'shark' | 'miss' | 'none'.
+export function strike(state, targetFish) {
   if (state.phase !== 'playing' || state.paused) return 'none';
   if (!startStrike(state.heron)) return 'none';
-  const target = fishInReach(state.heron, state.fish);
+  let target = null;
+  if (targetFish) {
+    // Aimed strike: only the tapped fish, and only if it is still in the
+    // river, in the heron's lane, and inside the strike zone. Anything
+    // else is a whiff, never a different fish.
+    const stillThere = state.fish.some((f) => f.id === targetFish.id);
+    if (stillThere && !targetFish.fleeing && targetFish.lane === state.heron.lane &&
+        targetFish.x >= STRIKE_ZONE.min && targetFish.x <= STRIKE_ZONE.max) {
+      target = targetFish;
+    }
+  } else {
+    target = fishInReach(state.heron, state.fish);
+  }
   const hy = heronY(state.heron);
   if (!target) {
     addPopup(state, 'MISS', 1060, hy - 60, '#90a4ae', 20);
@@ -182,10 +197,12 @@ export function strike(state) {
     loseFeather(state, 'wrong', 'WRONG FISH!');
     return 'decoy';
   }
-  // Shark: scaring it off pays, and it flees the river.
-  state.score += pointsFor('shark', state.chain);
+  // Shark: scaring it off pays, and it flees the river. The popup shows
+  // the real points, not a stale number.
+  const sharkPts = pointsFor('shark', state.chain);
+  state.score += sharkPts;
   state.stats.sharksScared += 1;
-  addPopup(state, 'SHARK SCARED OFF! +500', hx, hy - 70, '#ffd54f', 28);
+  addPopup(state, 'SHARK SCARED OFF! +' + formatScore(sharkPts), hx, hy - 70, '#ffd54f', 28);
   addSplash(state, hx, hy - 10, '#b3e5fc', 22);
   target.fleeing = true;
   return 'shark';

@@ -3,7 +3,7 @@
 // R restart. Pointer: tap a fish to move to its lane and strike it; tap a
 // lane to move there. Buttons are hit-tested from render.js, so the drawn
 // button and the clickable button can never drift apart.
-import { LANES, RIVER } from './config.js';
+import { LANES, RIVER, STRIKE_ZONE } from './config.js';
 import { fishWidth } from './river.js';
 import { fishInReach } from './heron.js';
 import { moveHeron, setHeronLane, strike } from './state.js';
@@ -61,15 +61,30 @@ export function attachInput(canvas, state, handlers) {
     }
     if (state.phase !== 'playing' || state.paused) return;
     if (y < RIVER.top || y > RIVER.bottom) return;
-    // Tap a fish: move to its lane; strike only if already there.
+    // Tap a fish: move to its lane; strike THAT fish if already there and
+    // it is inside the strike zone. The fish nearest the tap point wins,
+    // so a tap on a rhyme never strikes a decoy swimming further along
+    // the same lane. A tap on a fish still out of reach only moves.
+    let tapped = null;
+    let tappedD = Infinity;
     for (const f of state.fish) {
       const w = fishWidth(f.word);
       if (x >= f.x - 10 && x <= f.x + w + 10 && Math.abs(y - LANES[f.lane]) < 50) {
-        const alreadyThere = state.heron.lane === f.lane;
-        setHeronLane(state, f.lane);
-        if (alreadyThere) strike(state);
-        return;
+        const d = Math.hypot(x - (f.x + w / 2), y - LANES[f.lane]);
+        if (d < tappedD) {
+          tappedD = d;
+          tapped = f;
+        }
       }
+    }
+    if (tapped) {
+      const alreadyThere = state.heron.lane === tapped.lane;
+      setHeronLane(state, tapped.lane);
+      if (alreadyThere && !tapped.fleeing &&
+          tapped.x >= STRIKE_ZONE.min && tapped.x <= STRIKE_ZONE.max) {
+        strike(state, tapped);
+      }
+      return;
     }
     setHeronLane(state, laneFromY(y));
   };
