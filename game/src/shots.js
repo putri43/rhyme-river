@@ -73,21 +73,42 @@ export function buildShot(name) {
     state.stats.goldenCaught = 5;
     state.stats.sharksScared = 3;
     state.stats.roundsCompleted = 6;
+    // v5 cover re-stage: 11 fish (was 6) across all three lanes so no
+    // stretch of river reads empty; the golden SINGALONG is moved into
+    // the heron's strike zone so the strike visibly lands on it, and the
+    // shark sits in the heron's lane, closing in, under a red countdown.
     state.fish = [
-      placeFish(state, 'THRONG', 'rhyme', 1, 1050, 96),
-      placeFish(state, 'SINGALONG', 'golden', 0, 420, 70),
-      placeFish(state, 'DOG', 'decoy', 0, 720, 82),
-      placeFish(state, 'TABLE', 'decoy', 2, 560, 76),
-      placeFish(state, 'GREEN', 'decoy', 2, 900, 88),
-      placeFish(state, 'CROCODILE', 'shark', 1, 780, 52),
+      placeFish(state, 'RIVER', 'decoy', 0, 110, 66),
+      placeFish(state, 'APPLE', 'decoy', 0, 400, 72),
+      placeFish(state, 'CLOUD', 'decoy', 0, 700, 78),
+      placeFish(state, 'STONE', 'decoy', 0, 990, 84),
+      placeFish(state, 'PAPER', 'decoy', 1, 280, 68),
+      placeFish(state, 'GREEN', 'decoy', 1, 560, 76),
+      placeFish(state, 'CROCODILE', 'shark', 1, 800, 52),
+      placeFish(state, 'SINGALONG', 'golden', 1, 1018, 70),
+      placeFish(state, 'DOG', 'decoy', 2, 180, 82),
+      placeFish(state, 'THRONG', 'rhyme', 2, 620, 88),
+      placeFish(state, 'TABLE', 'decoy', 2, 940, 76),
     ];
     state.heron.lane = 1;
     state.heron.laneFloat = 1;
     state.heronTargetLane = 1;
-    state.heron.strikeT = 0.12;
+    state.heron.strikeT = 0.09;
     state.heron.strikeLane = 1;
-    addPopup(state, '+25,000', 1105, 300, '#ffd54f', 30);
-    addSplash(state, 1105, 380, '#b3e5fc', 16);
+    addPopup(state, '+75,000 GOLDEN!', 1100, 300, '#ffd54f', 30);
+    // A static frame freezes a splash at its spawn point, so spread the
+    // burst across three offsets around the catch to read as an impact.
+    addSplash(state, 1085, 368, '#ffd54f', 10);
+    addSplash(state, 1115, 368, '#ffd54f', 10);
+    addSplash(state, 1100, 396, '#ffd54f', 10);
+    addPopup(state, 'SHARK! REACHES HERON IN 3s', 640, 330, '#ff5252', 40);
+    for (const b of [
+      { x: 150, y: 300, r: 3, phase: 0.5 }, { x: 320, y: 480, r: 4, phase: 1.2 },
+      { x: 520, y: 260, r: 3, phase: 2.0 }, { x: 680, y: 520, r: 4, phase: 2.8 },
+      { x: 880, y: 280, r: 3, phase: 3.5 }, { x: 1050, y: 500, r: 4, phase: 4.2 },
+      { x: 240, y: 600, r: 3, phase: 5.0 }, { x: 460, y: 580, r: 4, phase: 0.9 },
+      { x: 760, y: 600, r: 3, phase: 1.7 }, { x: 1150, y: 280, r: 4, phase: 2.5 },
+    ]) state.decor.bubbles.push(b);
     return state;
   }
   if (name === 'win') {
